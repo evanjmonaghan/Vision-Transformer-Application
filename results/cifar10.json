@@ -1,0 +1,116 @@
+{
+  "vit": {
+    "config": {
+      "model": "vit",
+      "data": "data",
+      "output": "runs",
+      "download": true,
+      "overfit_check": false,
+      "epochs": 3,
+      "batch_size": 128,
+      "seed": 42,
+      "lr": 0.001,
+      "threads": 4,
+      "device": "cpu"
+    },
+    "torch": "2.15.0+cpu",
+    "parameters": 809354,
+    "selected_epoch": 3,
+    "history": [
+      {
+        "epoch": 1,
+        "train": {
+          "loss": 1.790815364964803,
+          "accuracy": 0.3264444444444444
+        },
+        "validation": {
+          "loss": 1.5717797090530397,
+          "accuracy": 0.4192
+        }
+      },
+      {
+        "epoch": 2,
+        "train": {
+          "loss": 1.48811983449724,
+          "accuracy": 0.4564666666666667
+        },
+        "validation": {
+          "loss": 1.348208083152771,
+          "accuracy": 0.5192
+        }
+      },
+      {
+        "epoch": 3,
+        "train": {
+          "loss": 1.3509523069381715,
+          "accuracy": 0.5074888888888889
+        },
+        "validation": {
+          "loss": 1.275827183151245,
+          "accuracy": 0.5406
+        }
+      }
+    ],
+    "test": {
+      "loss": 1.2880466415405274,
+      "accuracy": 0.5307
+    }
+  },
+  "cnn": {
+    "config": {
+      "model": "cnn",
+      "data": "data",
+      "output": "runs",
+      "download": false,
+      "overfit_check": false,
+      "epochs": 3,
+      "batch_size": 128,
+      "seed": 42,
+      "lr": 0.001,
+      "threads": 4,
+      "device": "cpu"
+    },
+    "torch": "2.15.0+cpu",
+    "parameters": 94538,
+    "selected_epoch": 3,
+    "history": [
+      {
+        "epoch": 1,
+        "train": {
+          "loss": 1.8683677453782823,
+          "accuracy": 0.3001333333333333
+        },
+        "validation": {
+          "loss": 1.6565833665847778,
+          "accuracy": 0.3866
+        }
+      },
+      {
+        "epoch": 2,
+        "train": {
+          "loss": 1.5895017388661703,
+          "accuracy": 0.41086666666666666
+        },
+        "validation": {
+          "loss": 1.4987676441192628,
+          "accuracy": 0.4452
+        }
+      },
+      {
+        "epoch": 3,
+        "train": {
+          "loss": 1.4451277988645765,
+          "accuracy": 0.4709111111111111
+        },
+        "validation": {
+          "loss": 1.3654967554092408,
+          "accuracy": 0.5084
+        }
+      }
+    ],
+    "test": {
+      "loss": 1.364838716697693,
+      "accuracy": 0.4978
+    }
+  }
+}

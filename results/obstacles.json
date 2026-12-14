@@ -1,0 +1,132 @@
+{
+  "frames": 254,
+  "ground_truth": 263,
+  "budget_definition": "Maximum empty-label frames with at least one prediction, at varied confidence thresholds",
+  "caveat": "Retrospective curves on the reused evaluation cohort, not operating thresholds selected on development data",
+  "models": {
+    "aerovit-obstacles": {
+      "fixed_confidence_025": {
+        "ap50": 0.010563864573907567,
+        "map50_95": 0.007330562205572723,
+        "tp": 5,
+        "fp": 68,
+        "fn": 258,
+        "precision": 0.0684931506849315,
+        "recall": 0.019011406844106463,
+        "negative_frames_with_fp": 22,
+        "negative_frame_false_alarm_rate": 0.12154696132596685
+      },
+      "retrospective_false_alarm_budgets": {
+        "22": {
+          "threshold": 0.26593106985092163,
+          "matches": 5,
+          "false_detections": 59,
+          "empty_frames_with_predictions": 21,
+          "recall": 0.019011406844106463,
+          "empty_alarm_rate": 0.11602209944751381
+        },
+        "78": {
+          "threshold": 0.15788298845291138,
+          "matches": 12,
+          "false_detections": 257,
+          "empty_frames_with_predictions": 70,
+          "recall": 0.045627376425855515,
+          "empty_alarm_rate": 0.3867403314917127
+        }
+      }
+    },
+    "aerovit-obstacles-tiles": {
+      "fixed_confidence_025": {
+        "ap50": 0.07652901698673026,
+        "map50_95": 0.03841921775880149,
+        "tp": 26,
+        "fp": 284,
+        "fn": 237,
+        "precision": 0.08387096774193549,
+        "recall": 0.09885931558935361,
+        "negative_frames_with_fp": 78,
+        "negative_frame_false_alarm_rate": 0.430939226519337
+      },
+      "retrospective_false_alarm_budgets": {
+        "22": {
+          "threshold": 0.5701195001602173,
+          "matches": 12,
+          "false_detections": 41,
+          "empty_frames_with_predictions": 22,
+          "recall": 0.045627376425855515,
+          "empty_alarm_rate": 0.12154696132596685
+        },
+        "78": {
+          "threshold": 0.25001734495162964,
+          "matches": 26,
+          "false_detections": 284,
+          "empty_frames_with_predictions": 78,
+          "recall": 0.09885931558935361,
+          "empty_alarm_rate": 0.430939226519337
+        }
+      }
+    },
+    "aerovit-obstacles-finetuned": {
+      "fixed_confidence_025": {
+        "ap50": 0.04943164670569997,
+        "map50_95": 0.012757853476177375,
+        "tp": 22,
+        "fp": 74,
+        "fn": 241,
+        "precision": 0.22916666666666666,
+        "recall": 0.08365019011406843,
+        "negative_frames_with_fp": 6,
+        "negative_frame_false_alarm_rate": 0.03314917127071823
+      },
+      "retrospective_false_alarm_budgets": {
+        "22": {
+          "threshold": 0.20130445063114166,
+          "matches": 36,
+          "false_detections": 228,
+          "empty_frames_with_predictions": 20,
+          "recall": 0.13688212927756654,
+          "empty_alarm_rate": 0.11049723756906077
+        },
+        "78": {
+          "threshold": 0.1229589581489563,
+          "matches": 62,
+          "false_detections": 2603,
+          "empty_frames_with_predictions": 78,
+          "recall": 0.23574144486692014,
+          "empty_alarm_rate": 0.430939226519337
+        }
+      }
+    },
+    "aerovit-obstacles-fasterrcnn": {
+      "fixed_confidence_025": {
+        "ap50": 0.518230449584026,
+        "map50_95": 0.32409762264671804,
+        "tp": 168,
+        "fp": 422,
+        "fn": 95,
+        "precision": 0.2847457627118644,
+        "recall": 0.6387832699619772,
+        "negative_frames_with_fp": 73,
+        "negative_frame_false_alarm_rate": 0.40331491712707185
+      },
+      "retrospective_false_alarm_budgets": {
+        "22": {
+          "threshold": 0.6287512183189392,
+          "matches": 119,
+          "false_detections": 81,
+          "empty_frames_with_predictions": 22,
+          "recall": 0.4524714828897338,
+          "empty_alarm_rate": 0.12154696132596685
+        },
+        "78": {
+          "threshold": 0.22531351447105408,
+          "matches": 173,
+          "false_detections": 480,
+          "empty_frames_with_predictions": 76,
+          "recall": 0.6577946768060836,
+          "empty_alarm_rate": 0.4198895027624309
+        }
+      }
+    }
+  }
+}
