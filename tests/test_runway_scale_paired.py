@@ -1,4 +1,5 @@
-# Checks that model scores use the same images and weight airports equally
+# This checks that paired comparisons keep the same images,
+# reject changed cohorts, and weight airports instead of frames.
 
 from copy import deepcopy
 

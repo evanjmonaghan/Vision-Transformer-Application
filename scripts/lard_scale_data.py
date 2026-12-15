@@ -1,4 +1,5 @@
-"""Build and check the frozen runway dataset"""
+# This builds and verifies the frozen LARD runway dataset.
+# The manifest and source files are pinned so a rerun stays reproducible.
 import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -27,7 +28,7 @@ RESOLVE = f'{HUB}/datasets/{DATASET}/resolve/{REVISION}/'
 TREE = f'{HUB}/api/datasets/{DATASET}/tree/{REVISION}/'
 CSV_PINS = {'train': (12126, 'dc75ff978bbe106d10b8df62a8b975e2597bdd1b'),
             'test': (11526, 'b62e2e6213de93237dfac351d6762c4bff8a32cc')}
-# airport count, images per airport
+# Airport count and images per airport
 TARGETS = {'train': (32, 32), 'val': (10, 16), 'test': (12, 16)}
 OFFICIAL = {'train': 'train', 'val': 'train', 'test': 'test'}
 PILOT_TRAIN = frozenset('DTTA EDDK EGAA EGCC EKCH GCLP KBDL KBNA KEWR KFLL KMCO KMDW KORD'.split())
@@ -40,6 +41,7 @@ def need(condition, message):
         raise ValueError(message)
 
 
+# Stable identifiers and image hashes go through these small helpers.
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -65,6 +67,7 @@ def save_json(path, data):
 
 
 def get(url, cap) -> tuple[bytes, str]:
+    # Network reads get a few short retries, with an absolute size limit.
     for attempt in range(4):
         try:
             request = Request(url, headers={'User-Agent': 'AeroViT-lard-scale/1.0'})
@@ -109,6 +112,7 @@ def corners_valid(points, width, height):
 
 
 def source_plan(root):
+    # Read the official CSVs, then keep only valid, unique runway frames.
     source = {s: load_csv(root, s) for s in CSV_PINS}
     airports = {s: {r['airport'] for r in rows} for s, (rows, _) in source.items()}
     need(not airports['train'] & airports['test'], 'Official airport splits overlap')

@@ -1,4 +1,5 @@
-# Checks runway predictions, data splits and a tiny training run
+# These tests exercise heatmaps, augmentation, dataset guards,
+# one small training run, and native-pixel geometry scoring.
 
 import json
 import math

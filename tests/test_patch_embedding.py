@@ -1,4 +1,5 @@
-# Checks patch embeddings and gradient flow
+# This checks that patch projection preserves row-major pixel order,
+# and that gradients reach both RGB inputs and learned parameters.
 
 import torch
 

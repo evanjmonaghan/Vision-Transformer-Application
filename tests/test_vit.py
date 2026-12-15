@@ -1,4 +1,5 @@
-# Checks the backbone and compares attention against PyTorch
+# These tests compare the handwritten attention with PyTorch's reference,
+# then check that tokens and gradients still flow through the full backbone.
 
 import pytest
 import torch

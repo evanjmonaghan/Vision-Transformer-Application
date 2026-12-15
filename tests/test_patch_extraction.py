@@ -1,4 +1,4 @@
-# Checks how the model cuts images into patches
+# These checks make sure patch extraction keeps the pixels in row-major order.
 
 import torch
 

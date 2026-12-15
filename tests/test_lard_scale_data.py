@@ -1,4 +1,5 @@
-# Checks dataset selection, checksums and labels
+# These checks cover airport selection, duplicate downloads,
+# image verification, and pinned manifest data.
 
 import io
 from pathlib import Path
