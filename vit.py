@@ -1,4 +1,5 @@
-# Builds the vision transformer from patches through attention. 
+# This file builds the vision transformer. Takes an image, plits into pattches and then uses 
+# self attention to let each patch geather information from other patches
 
 import torch
 from torch import nn
