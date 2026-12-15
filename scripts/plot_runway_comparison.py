@@ -1,3 +1,5 @@
+# Turns the saved runway scores into a chart
+
 import argparse
 import json
 from pathlib import Path

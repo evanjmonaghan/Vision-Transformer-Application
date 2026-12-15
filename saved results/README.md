@@ -1,3 +1,5 @@
+<!-- Explains the saved scores, training histories and chart -->
+
 # Saved evaluation summaries
 
 - `runway-all-frames.json`: results for both ViTs and the training-only mean baseline on all 192 test images. The airport-bootstrap intervals are descriptive for this frozen cohort.

@@ -1,4 +1,4 @@
-# CPU wheels for Python 3.11 on Linux/WSL x86-64. Install after requirements.txt.
+# Pins the CPU builds of PyTorch and torchvision
 --index-url https://download.pytorch.org/whl/cpu
 
 torch==2.15.0+cpu ; platform_machine == 'x86_64' and sys_platform == 'linux' \

@@ -1,3 +1,5 @@
+<!-- Shows what I built, how I checked it, and what I found -->
+
 # Vision Transformer Application · AeroViT
 
 An applied computer-vision project by Evan Monaghan. I implemented the core of a Vision Transformer (ViT) in PyTorch, checked the attention against PyTorch's reference, and adapted the backbone to predict four runway corners. The project was developed with AI assistance.
@@ -9,11 +11,11 @@ An applied computer-vision project by Evan Monaghan. I implemented the core of a
 A 320×320 RGB runway image becomes 256 nonoverlapping 20×20 patches. A shared linear layer maps each patch to a 64-dimensional token. The model adds a learned class token and position embeddings, then processes all 257 tokens through three encoder blocks. The runway head uses the 256 spatial tokens, not the class token. The model computes Q, K and V, scaled dot-product attention, and head recombination directly rather than calling PyTorch's `MultiheadAttention` in its forward pass.
 
 - [`vit.py`](vit.py) contains patch extraction, embeddings, attention, and the encoder in input-to-output order.
-- [`tests/test_vit.py`](tests/test_vit.py#L8-L23) copies the same attention weights into PyTorch's reference and checks agreement for one and four heads.
+- [`tests/test_vit.py`](tests/test_vit.py#L10-L25) copies the same attention weights into PyTorch's reference and checks agreement for one and four heads.
 
 ## 2. Adapt it to runway corners
 
-A simulator view contains one labeled runway. The hybrid model in [`runway_vit.py`](runway_vit.py#L32-L48) combines spatial tokens from the handwritten ViT with a shallow convolution branch for local detail. A decoder produces an 80×80 heatmap for each of four ordered corners.
+A simulator view contains one labeled runway. The hybrid model in [`runway_vit.py`](runway_vit.py#L34-L50) combines spatial tokens from the handwritten ViT with a shallow convolution branch for local detail. A decoder produces an 80×80 heatmap for each of four ordered corners.
 
 Both runway ViTs trained from scratch on LARD. The frozen split comprises 1,024 training images, 160 validation images, and 192 test images from 32, 10, and 12 distinct airports, respectively. The 256-image control uses eight images per training airport. The ViT checkpoints were selected on validation before test evaluation. Lower is better; errors average airports equally in native 1024×1024 pixels.
 

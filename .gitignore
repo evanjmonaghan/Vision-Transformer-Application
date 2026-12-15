@@ -1,3 +1,4 @@
+# Keeps local data, weights and run outputs out of git
 .venv/
 __pycache__/
 .pytest_cache/

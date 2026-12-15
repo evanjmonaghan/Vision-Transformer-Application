@@ -1,3 +1,5 @@
+# Compares corner errors on the same test images
+
 import argparse
 import hashlib
 import json

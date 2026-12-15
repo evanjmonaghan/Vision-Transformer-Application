@@ -1,3 +1,5 @@
+# Checks dataset selection, checksums and labels
+
 import io
 from pathlib import Path
 import tempfile

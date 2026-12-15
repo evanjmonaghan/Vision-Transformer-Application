@@ -1,3 +1,5 @@
+# Checks that model scores use the same images and weight airports equally
+
 from copy import deepcopy
 
 import pytest

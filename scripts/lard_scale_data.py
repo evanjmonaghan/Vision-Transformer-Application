@@ -1,4 +1,4 @@
-"""Build and check a fixed airport-disjoint sample of publisher-original ArcGIS JPEGs."""
+"""Build and check the frozen runway dataset"""
 import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor

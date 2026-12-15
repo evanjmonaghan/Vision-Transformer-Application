@@ -1,3 +1,5 @@
+# Checks the backbone and compares attention against PyTorch
+
 import pytest
 import torch
 from torch import nn

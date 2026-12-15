@@ -1,3 +1,5 @@
+# Scores runway corners and draws prediction overlays
+
 import math
 
 import torch

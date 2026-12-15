@@ -1,3 +1,5 @@
+# Checks patch embeddings and gradient flow
+
 import torch
 
 from vit import PatchEmbedding

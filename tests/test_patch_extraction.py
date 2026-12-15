@@ -1,3 +1,5 @@
+# Checks how the model cuts images into patches
+
 import torch
 
 from vit import extract_patches

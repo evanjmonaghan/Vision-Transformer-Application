@@ -1,3 +1,5 @@
+<!-- Shows how to rerun the runway experiment -->
+
 # Reproduce the runway experiment
 
 Run from the repository root on Linux/WSL x86-64. Install and activate the pinned Python 3.11 CPU environment using the [README setup steps](README.md#run-it). Commands below rebuild the dataset and model checkpoints rather than redistributing them. Use fresh output directories. The reported runs used PyTorch 2.15.0+cpu and training seed 42.
