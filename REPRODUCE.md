@@ -2,7 +2,19 @@
 
 # Reproduce the runway experiment
 
-Run from the repository root on Linux/WSL x86-64. Install and activate the pinned Python 3.11 CPU environment using the [README setup steps](README.md#run-it). Commands below rebuild the dataset and model checkpoints rather than redistributing them. Use fresh output directories. The reported runs used PyTorch 2.15.0+cpu and training seed 42.
+## Setup
+
+Run from the repository root on Linux/WSL x86-64 with `uv`:
+
+```bash
+uv venv --python 3.11 .venv
+source .venv/bin/activate
+uv pip sync --python .venv/bin/python --require-hashes setup/requirements.txt
+uv pip install --python .venv/bin/python --no-deps --require-hashes -r setup/torch-cpu.txt
+OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 python -m pytest -q tests
+```
+
+The tests don’t need datasets or model weights. Commands below rebuild the dataset and model checkpoints rather than redistributing them. Use fresh output directories. The reported runs used PyTorch 2.15.0+cpu and training seed 42.
 
 ## Runway corners
 
