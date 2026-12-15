@@ -1,4 +1,4 @@
-# Builds the vision transformer from patches through attention
+# Builds the vision transformer from patches through attention. 
 
 import torch
 from torch import nn
