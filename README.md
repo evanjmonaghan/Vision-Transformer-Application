@@ -23,11 +23,11 @@ Left ([LTBJ][ltbj]): the prediction nearly overlaps the labeled runway, with **1
 
 The runway model predicts four corners for one runway. In the obstacle experiment, there can be zero, one, or several objects. I tested pretrained Faster R-CNN and an adapted SSDLite on NASA forward-camera frames labeled for aircraft, people, and ground vehicles. Neither detector uses the ViT. [`obstacle_detection.py`](obstacle_detection.py) shows how I mapped the pretrained detector’s classes and scored boxes: a match needs the right class and at least 50% overlap by intersection over union. The script can run Faster R-CNN on one frame or score saved predictions from either model.
 
-![The same NASA camera frame shown twice: Faster R-CNN marks the labeled aircraft on the left; SSDLite has no detection on the right](saved%20results/obstacle-frame-comparison.jpg)
+![A person and an aircraft in two views of the same NASA camera frame. Faster R-CNN matches both on the left; SSDLite draws only a smaller aircraft box on the right.](saved%20results/obstacle-frame-comparison.jpg)
 
-Left: Faster R-CNN detected the aircraft and its box had **0.87 IoU** with the label. Right: adapted SSDLite did not return a detection at the same **0.25 confidence cutoff**. Cyan is the human label; dashed orange is the model’s box. This is one selected example, not a summary of the test set.
+Left: Faster R-CNN matched both the person and the aircraft. Right: adapted SSDLite missed the person, and its aircraft box reached **0.46 IoU**, below the **0.50** needed for a match. Both panels use the same **0.25 confidence cutoff**. Cyan boxes are the labels; dashed orange boxes are the predictions. This is one selected example, not a summary of the test set.
 
-Image: [NASA Airborne Science Program footage][nasa-frame]. Labels: Luca D’Addazio, Lorenzo Ursi, José Joaquín Mendoza Lopetegui, Andrea Pretti, Lorenzo Desiderato, and Mara Tanelli (Politecnico di Milano), [Aero-MOVE NASA_Labeled_AEROCONF][aeromove], [CC BY-NC 4.0][cc-by-nc]. Frame `889_0_s0_00001`; cropped, resized, and overlaid for this noncommercial comparison.
+Image: [NASA Airborne Science Program footage][nasa-frame]. Labels: Luca D’Addazio, Lorenzo Ursi, José Joaquín Mendoza Lopetegui, Andrea Pretti, Lorenzo Desiderato, and Mara Tanelli (Politecnico di Milano), [Aero-MOVE NASA_Labeled_AEROCONF][aeromove], [CC BY-NC 4.0][cc-by-nc]. Frame `3730_0_s0_00001`; cropped, resized, and overlaid for this noncommercial comparison.
 
 ## Results
 
@@ -52,5 +52,5 @@ The runway results measure 2D corner localization in simulated images, not aircr
 [matched]: https://github.com/evanjmonaghan/Vision-Transformer-Application/blob/2564b4cdaf18d9a391a0e38710c5892e52198a81/results/runway-matched.json
 [obstacles]: https://github.com/evanjmonaghan/Vision-Transformer-Application/blob/2564b4cdaf18d9a391a0e38710c5892e52198a81/results/obstacles.json
 [aeromove]: https://huggingface.co/datasets/Aero-MOVE/NASA_Labeled_AEROCONF/tree/e849b31c15bc5fb86ef1500a1a4abf6ce9c05dba
-[nasa-frame]: https://asp-archive.arc.nasa.gov/CAMP2EX/N426NA/video/forward/2019-10-03/N426NA-Forward-20191003T225047.mp4
+[nasa-frame]: https://asp-archive.arc.nasa.gov/SaSa/N426NA/video/2022-07-08/forward/N426NA-Forward-20220708T145233.mp4
 [cc-by-nc]: https://creativecommons.org/licenses/by-nc/4.0/
