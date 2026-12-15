@@ -11,22 +11,20 @@ import matplotlib.pyplot as plt
 LABELS = {
     'training-mean': 'Training mean',
     'ViT-256': 'Custom ViT · 256 training images',
-    'CNN': 'Spatial CNN · 1,024 training images',
     'ViT-1024': 'Custom ViT · 1,024 training images',
-    'DEEL-YOLO11': 'Pretrained DEEL YOLO11 pose',
 }
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Plot the saved matched runway benchmark')
-    parser.add_argument('--input', type=Path, default=Path('results/runway-matched.json'))
+    parser = argparse.ArgumentParser(description='Plot the ViT runway benchmark')
+    parser.add_argument('--input', type=Path, default=Path('results/runway-all-frames.json'))
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
         parser.error('Choose a new output path')
     report = json.loads(args.input.read_text(encoding='utf-8'))
     values = [report['paired_airport_macro_px'][key] for key in LABELS]
-    colors = ['#8c98a8', '#5f8cb5', '#8c98a8', '#145d9c', '#444f61']
+    colors = ['#8c98a8', '#5f8cb5', '#145d9c']
     fig, ax = plt.subplots(figsize=(10.2, 4.1), layout='constrained')
     bars = ax.barh(list(LABELS.values()), values, color=colors, height=.58, zorder=3)
     ax.invert_yaxis()

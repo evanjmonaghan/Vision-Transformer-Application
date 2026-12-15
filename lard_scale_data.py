@@ -6,20 +6,22 @@ import csv
 import hashlib
 import io
 import json
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 DATASET = 'DEEL-AI/LARD_V2'
 REVISION = '6c5a3818f491395f2b055d6d491d264574a280a1'
 CONFIG = 'arcgis'
 CORNERS = ('TL', 'TR', 'BL', 'BR')
+SPLITS = ('train', 'val', 'test')
 SALT = 'aerovit-arcgis-scale-v1'
+MANIFEST_SHA256 = '15dd0b9e32cc384ce8f631c029da3add3ed30e5e1cce3510427a1f298bb473e6'
 HUB = 'https://huggingface.co'
 RESOLVE = f'{HUB}/datasets/{DATASET}/resolve/{REVISION}/'
 TREE = f'{HUB}/api/datasets/{DATASET}/tree/{REVISION}/'
@@ -40,6 +42,11 @@ def need(condition, message):
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def sha256(path):
+    with path.open('rb') as file:
+        return hashlib.file_digest(file, 'sha256').hexdigest()
 
 
 def priority(kind, value):
@@ -75,13 +82,11 @@ def get(url, cap) -> tuple[bytes, str]:
     raise RuntimeError(f'Retry loop exhausted: {url}')
 
 
-def load_csv(root, split, online):
+def load_csv(root, split):
     count, oid = CSV_PINS[split]
     name = f'metadata_arcgis_{split}.csv'
     path = root / 'source' / name
     exists = path.is_file()
-    if not exists and not online:
-        raise FileNotFoundError(path)
     data = path.read_bytes() if exists else get(RESOLVE + name, 8_000_000)[0]
     git_blob = hashlib.sha1(f'blob {len(data)}\0'.encode() + data).hexdigest()
     need(git_blob == oid, f'Publisher CSV blob mismatch: {path}')
@@ -103,15 +108,13 @@ def corners_valid(points, width, height):
     return all(t > 0 for t in turns) or all(t < 0 for t in turns)
 
 
-def source_plan(root, online):
-    source = {s: load_csv(root, s, online) for s in CSV_PINS}
+def source_plan(root):
+    source = {s: load_csv(root, s) for s in CSV_PINS}
     airports = {s: {r['airport'] for r in rows} for s, (rows, _) in source.items()}
     need(not airports['train'] & airports['test'], 'Official airport splits overlap')
     multiplicity = Counter(r['image'] for rows, _ in source.values() for r in rows)
     pools = {s: defaultdict(list) for s in source}
-    inventory = {}
     for split, (rows, _) in source.items():
-        counts = Counter()
         for idx, r in enumerate(rows):
             path, airport = r['image'], r['airport']
             width, height = int(r['width']), int(r['height'])
@@ -121,15 +124,12 @@ def source_plan(root, online):
                  r['original_dataset'] == 'Lard_V2_ArcGIS' and (width, height) == (1024, 1024) and
                  int(r['watermark_height']) == 0 and r['runway'], f'Invalid source identity: {split}/{idx}')
             if multiplicity[path] != 1:
-                counts['multi_annotation_rows'] += 1
                 continue
             try:
                 points = [[int(r[f'x_{k}']), int(r[f'y_{k}'])] for k in CORNERS]
             except (ValueError, TypeError):
-                counts['invalid_corner_rows'] += 1
                 continue
             if not corners_valid(points, width, height):
-                counts['invalid_corner_rows'] += 1
                 continue
             xs, ys = zip(*points)
             pools[split][airport].append(dict(
@@ -138,15 +138,13 @@ def source_plan(root, online):
                 box=[min(xs) / width, min(ys) / height, max(xs) / width, max(ys) / height],
                 **{k: r[k] for k in ('scenario', 'runway', 'runway_in_cone', 'original_dataset',
                                     'along_track_distance', 'slant_distance', 'time')}))
-            counts['eligible_rows'] += 1
-        inventory[split] = dict(counts, source_rows=len(rows), source_airports=len(airports[split]),
-                                unique_source_images=len({r['image'] for r in rows}))
+
     groups = {'val': choose_airports(pools['train'], 'val', PILOT_VAL, PILOT_TRAIN | PILOT_TEST),
               'test': choose_airports(pools['test'], 'test', frozenset(), PILOT_TEST)}
     groups['train'] = choose_airports(pools['train'], 'train', PILOT_TRAIN,
                                       PILOT_TEST | set(groups['val']))
     metadata = {s: item[1] for s, item in source.items()}
-    return pools, groups, inventory, metadata
+    return pools, groups, metadata
 
 
 def choose_airports(pool, split, anchors, excluded):
@@ -161,7 +159,7 @@ def choose_airports(pool, split, anchors, excluded):
     return sorted(chosen)
 
 
-def object_catalog(root, airport, online):
+def object_catalog(root, airport):
     cache = root / 'source' / 'objects' / f'{airport}.json'
     prefix = f'images/arcgis/{airport}/'
     start = TREE + prefix.rstrip('/')
@@ -170,8 +168,6 @@ def object_catalog(root, airport, online):
         need(envelope['revision'] == REVISION and envelope['url'] == start, f'Wrong object catalog: {cache}')
         items = envelope['objects']
     else:
-        if not online:
-            raise FileNotFoundError(cache)
         items, visited = [], set()
         url = start
         while url:
@@ -195,10 +191,10 @@ def object_catalog(root, airport, online):
 
 
 def candidate_plan(pools, groups, catalogs):
-    records, hashes, skipped = {}, set(), Counter()
-    for split, group in groups_in_order(groups):
+    records, hashes = {}, set()
+    for split in TARGETS:
         chosen = []
-        for airport in group:
+        for airport in groups[split]:
             rows = pools[OFFICIAL[split]][airport]
             rows = sorted(rows, key=lambda row: priority('frame', row['source_image']))
             count = 0
@@ -207,7 +203,6 @@ def candidate_plan(pools, groups, catalogs):
                 need(path in catalogs[airport], f'Publisher object missing: {path}')
                 sha, size = catalogs[airport][path]
                 if sha in hashes:
-                    skipped[split] += 1
                     continue
                 chosen.append(dict(row, image_sha256=sha, image_bytes=size))
                 hashes.add(sha)
@@ -216,25 +211,17 @@ def candidate_plan(pools, groups, catalogs):
                     break
             need(count == TARGETS[split][1], f'Insufficient distinct frames: {split}/{airport}')
         records[split] = chosen
-    return records, dict(skipped)
-
-
-def groups_in_order(groups):
-    return [(s, groups[s]) for s in TARGETS]
+    return records
 
 
 def download(root, row):
     path = root / row['image']
     if path.is_file():
-        data = path.read_bytes()
-        need(len(data) == row['image_bytes'] and digest(data) == row['image_sha256'],
-             f'Existing JPEG differs from publisher: {path}')
-        return False
+        return  # The audit below still reads and checks every cached image.
     data, _ = get(RESOLVE + quote(row['source_image'], safe='/'), row['image_bytes'])
     need(len(data) == row['image_bytes'] and digest(data) == row['image_sha256'],
          f'Download differs from publisher: {path}')
     atomic(path, data)
-    return True
 
 
 def verify_image(root, row):
@@ -252,11 +239,9 @@ def verify_image(root, row):
 def audit(root, records):
     unique = {field: set() for field in ('identity', 'image', 'image_sha256', 'rgb_sha256')}
     row_groups = {field: {} for field in ('airport', 'scenario')}
-    stats = {}
     with ThreadPoolExecutor(max_workers=2) as executor:
         for split, rows in records.items():
-            counts, runway_cones = Counter(), Counter()
-            size = 0
+            counts = Counter()
             for row, rgb_hash in zip(rows, executor.map(lambda r: verify_image(root, r), rows), strict=True):
                 ident = row['source_split'], row['row']
                 need(ident[0] == OFFICIAL[split], f'Invalid official split: {ident}')
@@ -267,38 +252,27 @@ def audit(root, records):
                 for field, owners in row_groups.items():
                     need(owners.setdefault(row[field], split) == split, f'{field} overlap: {row[field]}')
                 counts[row['airport']] += 1
-                runway_cones[row['runway_in_cone']] += 1
-                size += row['image_bytes']
             n_airports, quota = TARGETS[split]
             need(len(counts) == n_airports and set(counts.values()) == {quota}, f'Wrong split balance: {split}')
             forbidden = {'train': PILOT_VAL | PILOT_TEST, 'val': PILOT_TRAIN | PILOT_TEST,
                          'test': PILOT_TRAIN | PILOT_VAL | PILOT_TEST}
             need(not set(counts) & forbidden[split], f'Pilot airport leakage: {split}')
-            stats[split] = dict(images=len(rows), airports=len(counts), bytes=size, images_by_airport=dict(counts),
-                                scenarios=len({r['scenario'] for r in rows}),
-                                runway_in_cone=dict(runway_cones))
-            print(f'{split}: {len(rows)} read-back and decoded cleanly', flush=True)
-    return stats
+            print(f'{split}: {len(rows)} JPEGs verified across {len(counts)} airports', flush=True)
 
 
-def preview(root, records):
-    rows = sorted(records['train'], key=lambda r: priority('preview', r['source_image']))[:6]
-    sheet = Image.new('RGB', (960, 688), '#181818')
-    colors = ('#54ff80', '#4cdfff', '#fff052', '#ff63c4')
-    for i, row in enumerate(rows):
-        x, y = (i % 3) * 320, (i // 3) * 344
-        with Image.open(root / row['image']) as image:
-            sheet.paste(image.resize((320, 320), Image.Resampling.LANCZOS), (x, y))
-        draw = ImageDraw.Draw(sheet)
-        points = [(x + px * 320 / row['width'], y + py * 320 / row['height']) for px, py in row['corners_px']]
-        draw.line([points[j] for j in (0, 1, 3, 2, 0)], fill='white', width=1)
-        for (px, py), color, label, (dx, dy) in zip(points, colors, CORNERS, ((-18, -13), (6, -13), (-18, 6), (6, 6))):
-            draw.ellipse((px-3, py-3, px+3, py+3), outline=color, width=2)
-            draw.text((px + dx, py + dy), label, fill=color, stroke_width=1, stroke_fill='black')
-        draw.text((x + 8, y + 324), f'{row["airport"]} / {row["runway"]} / CSV train row {row["row"]}', fill='white')
-    out = io.BytesIO()
-    sheet.save(out, 'PNG')
-    atomic(root / 'train-label-preview.png', out.getvalue())
+def build_plan(root, executor):
+    pools, groups, metadata = source_plan(root)
+    airports = sorted(set().union(*groups.values()))
+    catalogs = dict(executor.map(lambda airport: object_catalog(root, airport), airports))
+    records = candidate_plan(pools, groups, catalogs)
+    manifest = dict(dataset=DATASET, revision=REVISION, config=CONFIG, corner_order=list(CORNERS),
+                    selection_id=SALT, source_metadata=metadata, splits=records)
+    return (json.dumps(manifest, indent=2, allow_nan=False) + '\n').encode()
+
+
+def checked_manifest(data):
+    need(digest(data) == MANIFEST_SHA256, 'Manifest differs from the reported cohort')
+    return json.loads(data)['splits']
 
 
 def main():
@@ -307,48 +281,22 @@ def main():
     parser.add_argument('--root', type=Path, default=Path('data/lard-geometry-scale'))
     parser.add_argument('--network-workers', type=int, default=2, choices=(1, 2))
     args = parser.parse_args()
-    root, online = args.root, args.mode == 'build'
+    root = args.root
     path = root / 'manifest.json'
-    if online and path.exists():
+    if args.mode == 'verify':
+        audit(root, checked_manifest(path.read_bytes()))
+        return
+    if path.exists():
         parser.error('Manifest is already frozen. Use verify, or choose a new root.')
-    pools, groups, inventory, metadata = source_plan(root, online)
     with ThreadPoolExecutor(max_workers=args.network_workers) as executor:
-        catalogs = dict(executor.map(lambda a: object_catalog(root, a, online), sorted(set().union(*groups.values()))))
-        records, skipped = candidate_plan(pools, groups, catalogs)
-        manifest = dict(dataset=DATASET, revision=REVISION, config=CONFIG, corner_order=list(CORNERS),
-                        selection_id=SALT, source_metadata=metadata, splits=records)
-        if online:
-            selection = root / 'source' / 'selection.json'
-            if selection.is_file():
-                need(json.loads(selection.read_bytes()) == manifest, 'Existing frozen plan differs; use a new root')
-            else:
-                save_json(selection, manifest)
-            flat = [row for rows in records.values() for row in rows]
-            print(f'Frozen plan: {len(flat)} unique publisher objects across {len(catalogs)} airports', flush=True)
-            new = 0
-            for i, fetched in enumerate(executor.map(lambda r: download(root, r), flat), 1):
-                new += int(fetched)
-                if i % 100 == 0 or i == len(flat):
-                    print(f'{i}/{len(flat)} JPEG files hash-checked ({new} newly downloaded)', flush=True)
-        else:
-            need(json.loads(path.read_bytes()) == manifest, 'Manifest differs from frozen source-derived metadata')
-    stats = audit(root, records)
-    report = dict(dataset=DATASET, revision=REVISION, config=CONFIG, selection_id=SALT,
-                  source_inventory=inventory, duplicate_lfs_candidates_skipped=skipped, splits=stats,
-                  checks=dict(source_git_blob_oid=True, source_object_sha256_and_size=True,
-                              jpeg_full_decode=True, native_dimensions_match=True,
-                              four_in_frame_convex_keypoints=True, airport_scenario_disjoint=True,
-                              unique_source_id_image_path_jpeg_sha256_rgb_sha256=True))
-    if online:
-        preview(root, records)
-        save_json(path, manifest)
-        need(json.loads(path.read_bytes()) == manifest, 'Manifest did not round-trip')
-        report['manifest_sha256'] = digest(path.read_bytes())
-        save_json(root / 'verification.json', report)
-    else:
-        report['manifest_sha256'] = digest(path.read_bytes())
-        need(json.loads((root / 'verification.json').read_bytes()) == report, 'Receipt does not match verification')
-    print(json.dumps({s: {k: r[k] for k in ('images', 'airports', 'bytes')} for s, r in stats.items()}), flush=True)
+        manifest = build_plan(root, executor)
+        records = checked_manifest(manifest)
+        rows = [row for split in records.values() for row in split]
+        for i, _ in enumerate(executor.map(lambda row: download(root, row), rows), 1):
+            if i % 100 == 0 or i == len(rows):
+                print(f'{i}/{len(rows)} JPEGs ready for audit', flush=True)
+    audit(root, records)
+    atomic(path, manifest)
 
 
 if __name__ == '__main__':

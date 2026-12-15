@@ -32,9 +32,8 @@ class LardScaleTests(unittest.TestCase):
                  'test': {'BBBB': [{'source_image': 'dup.jpg'}, {'source_image': 'unique.jpg'}]}}
         with (patch.object(data, 'TARGETS', {'train': (1, 1), 'test': (1, 1)}),
               patch.object(data, 'priority', side_effect=lambda kind, value: value)):
-            selected, skipped = data.candidate_plan(pools, {'train': ['AAAA'], 'test': ['BBBB']}, catalogs)
+            selected = data.candidate_plan(pools, {'train': ['AAAA'], 'test': ['BBBB']}, catalogs)
         self.assertEqual(selected['test'][0]['source_image'], 'unique.jpg')
-        self.assertEqual(skipped, {'test': 1})
 
     def test_readback_rejects_wrong_hash_dimensions_and_labels(self):
         with tempfile.TemporaryDirectory(prefix='hermes-verify-') as temp:
@@ -60,7 +59,14 @@ class LardScaleTests(unittest.TestCase):
             root = Path(temp)
             data.atomic(root / 'source' / 'metadata_arcgis_train.csv', b'image;airport\n')
             with self.assertRaisesRegex(ValueError, 'CSV blob mismatch'):
-                data.load_csv(root, 'train', False)
+                data.load_csv(root, 'train')
+
+    def test_manifest_must_match_pinned_bytes(self):
+        payload = b'{"splits": {}}\n'
+        with patch.object(data, 'MANIFEST_SHA256', data.digest(payload)):
+            self.assertEqual(data.checked_manifest(payload), {})
+            with self.assertRaisesRegex(ValueError, 'differs from the reported cohort'):
+                data.checked_manifest(payload.rstrip())
 
 
 if __name__ == '__main__':

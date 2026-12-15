@@ -1,6 +1,6 @@
 import torch
 
-from patch_extraction import extract_patches
+from vit import extract_patches
 
 
 # Check the actual pixels so a correct shape alone cannot pass
@@ -23,7 +23,7 @@ def test_invalid_inputs_return_none():
     assert extract_patches(image, 3) is None
 
 
-def test_cifar_shape_and_gradients():
+def test_rgb_shape_and_gradients():
     images = torch.zeros(2, 3, 32, 32, requires_grad=True)
 
     patches = extract_patches(images, 4)

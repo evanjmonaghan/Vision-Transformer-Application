@@ -1,24 +1,14 @@
 import torch
 from torch import nn
 
-from patch_extraction import extract_patches
-from runway_vit_improve import RunwayKeypointViT, decode
-from vit import SelfAttention, VisionTransformer
+from runway_vit import PATCH, RunwayKeypointViT, decode
+from vit import SelfAttention, extract_patches
 
 
 def main():
     torch.manual_seed(42)
     torch.set_num_threads(2)
     with torch.inference_mode():
-        image = torch.rand(1, 3, 32, 32)
-        classifier = VisionTransformer().eval()
-        patches = extract_patches(image, 4)
-        encoded = classifier.backbone(image)
-        logits = classifier(image)
-        assert patches is not None and encoded is not None and logits is not None
-        print('Classification shapes:', tuple(image.shape), '->', tuple(patches.shape),
-              '->', tuple(encoded.shape), '->', tuple(logits.shape))
-
         custom = SelfAttention(16, 4).eval()
         reference = nn.MultiheadAttention(16, 4, batch_first=True).eval()
         reference.in_proj_weight.copy_(custom.qkv.weight)
@@ -31,10 +21,16 @@ def main():
         print('Matched-weight attention max absolute difference:', (actual - expected).abs().max().item())
 
         runway = RunwayKeypointViT(320).eval()
-        heatmaps = runway(torch.rand(1, 3, 320, 320))
+        image = torch.rand(1, 3, 320, 320)
+        patches = extract_patches(image, PATCH)
+        encoded = runway.backbone(image * 2 - 1)
+        heatmaps = runway(image)
         points = decode(heatmaps)
+        assert patches is not None and patches.shape == (1, 256, 1200)
+        assert encoded is not None and encoded.shape == (1, 257, 64)
         assert heatmaps.shape == (1, 4, 80, 80) and points.shape == (1, 4, 2)
-        print('Runway shapes:', tuple(heatmaps.shape), '->', tuple(points.shape))
+        print('Runway shapes (image -> patches -> tokens -> heatmaps -> corners):',
+              ' -> '.join(str(tuple(t.shape)) for t in (image, patches, encoded, heatmaps, points)))
         print('Synthetic inputs and randomly initialized models; this only checks the implementation')
 
 

@@ -1,7 +1,41 @@
 import torch
 from torch import nn
 
-from patch_embedding import PatchEmbedding
+# Extract flattened patches from left to right and top to bottom
+def extract_patches(images: torch.Tensor, patch_size: int) -> torch.Tensor | None:
+    if images.ndim != 4:
+        return None
+
+    batch, channels, height, width = images.shape
+    if patch_size <= 0 or height % patch_size != 0 or width % patch_size != 0:
+        return None
+
+    patch_rows = height // patch_size
+    patch_cols = width // patch_size
+
+    # Split spatial axes into patch indices and pixel offsets, then group pixels by patch
+    grid = images.reshape(batch, channels, patch_rows, patch_size, patch_cols, patch_size)
+    grid = grid.permute(0, 2, 4, 1, 3, 5)
+    return grid.reshape(batch, patch_rows * patch_cols, channels * patch_size**2)
+
+
+# Apply one shared trainable projection to every flattened patch
+class PatchEmbedding(nn.Module):
+    def __init__(self, patch_size: int = 4, channels: int = 3, embed_dim: int = 128):
+        super().__init__()
+        self.patch_size = patch_size
+        self.channels = channels
+        self.projection = nn.Linear(channels * patch_size**2, embed_dim)
+
+    def forward(self, images: torch.Tensor) -> torch.Tensor | None:
+        if images.ndim != 4 or images.shape[1] != self.channels:
+            return None
+
+        patches = extract_patches(images, self.patch_size)
+        if patches is None:
+            return None
+
+        return self.projection(patches)
 
 
 # Add one shared class token and one learned vector for each sequence position
@@ -68,16 +102,3 @@ class ViTBackbone(nn.Module):
         if patches is None:
             return None
         return self.norm(self.blocks(self.tokens(patches)))
-
-
-class VisionTransformer(nn.Module):
-    def __init__(self, classes=10, **backbone_options):
-        super().__init__()
-        self.backbone = ViTBackbone(**backbone_options)
-        self.head = nn.Linear(backbone_options.get("embed_dim", 128), classes)
-
-    def forward(self, images):
-        tokens = self.backbone(images)
-        if tokens is None:
-            return None
-        return self.head(tokens[:, 0])

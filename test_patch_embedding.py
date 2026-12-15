@@ -1,6 +1,6 @@
 import torch
 
-from patch_embedding import PatchEmbedding
+from vit import PatchEmbedding
 
 
 # Select the first and last pixel of each patch with fixed weights
@@ -16,7 +16,7 @@ def test_projection_preserves_patch_order():
     assert torch.equal(tokens, torch.tensor([[[0., 5.], [2., 7.], [8., 13.], [10., 15.]]]))
 
 
-def test_cifar_embeddings_and_gradients():
+def test_rgb_embeddings_and_gradients():
     embedding = PatchEmbedding()
     images = torch.ones(2, 3, 32, 32, requires_grad=True)
 

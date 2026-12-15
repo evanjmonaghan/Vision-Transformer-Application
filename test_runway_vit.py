@@ -1,12 +1,14 @@
 import json
+import math
 from argparse import Namespace
 
 import pytest
 import torch
 from PIL import Image
 
-from lard_geometry_subset import CORNERS, sha256
-from runway_vit_improve import RunwayKeypointViT, decode, expanded_splits, keypoint_loss, run, training_subset, transform
+from lard_scale_data import CORNERS, sha256
+from runway_geometry import alignment, frame_result
+from runway_vit import RunwayKeypointViT, decode, expanded_splits, keypoint_loss, run, training_subset, transform
 
 
 def test_independent_corner_heatmaps_and_masked_loss():
@@ -40,7 +42,7 @@ def test_flip_translation_swaps_labels_and_masks():
     assert visible.tolist() == [[True, True, False, False]]
 
 
-def test_spatial_output_at_pilot_and_higher_resolution():
+def test_spatial_output_at_two_resolutions():
     torch.set_num_threads(1)
     for size in (320, 400):
         with torch.inference_mode():
@@ -96,7 +98,7 @@ def test_expanded_fit_and_eval_only_preserve_real_fit_baseline(cohort):
     manifest, root, payload = cohort
     manifest.write_text(json.dumps(payload))
     fit = manifest.parent / "fit"
-    args = Namespace(manifest=manifest, image_root=root, annotations=None, output=fit, checkpoint=None, eval_split="val",
+    args = Namespace(manifest=manifest, image_root=root, output=fit, checkpoint=None, eval_split="val",
                      train_limit=2, image_size=40, epochs=2, batch_size=2, threads=1, seed=42, lr=0.001,
                      device="cpu", cache_images=False, no_augment=True)
     fit_report = run(args)
@@ -117,3 +119,27 @@ def test_expanded_fit_and_eval_only_preserve_real_fit_baseline(cohort):
     assert test_report["scores"]["test"]["model"]["visible_corners"] == 4
     with Image.open(args.output / "test-overview.png") as image:
         image.verify()
+
+
+def test_alignment_sign_scale_and_rejection():
+    points = [(40, 20), (50, 20), (20, 70), (40, 70)]
+    target = alignment(points, 100, 80)
+    assert target['near_px'] == [30, 70] and target['far_px'] == [45, 20]
+    assert target['offset_px'] == -20
+    assert target['heading_deg'] == pytest.approx(16.69924423)
+    assert alignment([points[0], points[1], points[3], points[2]], 100, 80) is None
+    assert alignment([(40, 20)] * 4, 100, 80) is None
+    assert alignment([(-1, 20), *points[1:]], 100, 80) is None
+    assert alignment([points[0], points[1], (49, 21), points[3]], 100, 80) is None
+    assert alignment([(100 - x, y) for x, y in [points[1], points[0], points[3], points[2]]], 100, 80)[
+        'heading_deg'] == -target['heading_deg']
+
+
+def test_missing_alignment_is_not_zero_error_and_native_px_are_used():
+    row = dict(width=100, height=80, image='test-0.image', source_split='test', row=0, airport='A',
+               corners_px=[[40, 20], [50, 20], None, [40, 70]], visible=[True, True, False, True])
+    output = frame_result(row, [[0.43, 0.30], [0.5, 0.25], [0.3, 0.8], [0.4, 0.875]])
+    assert output['corner_error_px'] == [5, 0, None, 0]
+    assert output['truth_alignment'] is None and output['pred_alignment'] is not None
+    assert output['offset_error_px'] is None and output['heading_error_deg'] is None
+    assert math.isfinite(output['pred_alignment']['heading_deg'])

@@ -2,7 +2,7 @@ import pytest
 import torch
 from torch import nn
 
-from vit import SelfAttention, ViTBackbone, VisionTransformer
+from vit import SelfAttention, ViTBackbone
 
 
 @pytest.mark.parametrize("heads", [1, 4])
@@ -23,16 +23,15 @@ def test_attention_matches_reference(heads):
     assert layer.qkv.weight.grad is not None
 
 
-def test_classifier_and_token_gradients():
-    model = VisionTransformer()
+def test_backbone_and_token_gradients():
+    model = ViTBackbone()
     images = torch.randn(2, 3, 32, 32)
-    assert model.backbone(images).shape == (2, 65, 128)
-    logits = model(images)
-    assert logits.shape == (2, 10)
-    nn.functional.cross_entropy(logits, torch.tensor([0, 1])).backward()
-    assert model.backbone.tokens.cls.grad.abs().sum() > 0
-    assert model.backbone.tokens.positions.grad.abs().sum() > 0
-    assert model.backbone.blocks[0].attention.qkv.weight is not model.backbone.blocks[1].attention.qkv.weight
+    tokens = model(images)
+    assert tokens is not None and tokens.shape == (2, 65, 128)
+    tokens[:, 0, 0].sum().backward()
+    assert model.tokens.cls.grad.abs().sum() > 0
+    assert model.tokens.positions.grad.abs().sum() > 0
+    assert model.blocks[0].attention.qkv.weight is not model.blocks[1].attention.qkv.weight
     assert model(torch.zeros(1, 3, 28, 28)) is None
 
 

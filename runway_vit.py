@@ -11,18 +11,22 @@ import torch
 from PIL import Image
 from torch import nn
 from torch.nn import functional as F
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Dataset
 from torchvision.transforms.functional import pil_to_tensor
 
-from lard_geometry_subset import CORNERS, SPLITS, sha256
-from runway_geometry import CornerDataset, conv, describe, draw_examples, evaluate, load_annotations, summarize
+from lard_scale_data import CORNERS, SPLITS, sha256
+from runway_geometry import describe, draw_examples, evaluate, summarize
 from vit import ViTBackbone
 
 FORMAT = "runway-vit-keypoints-v2"
 PATCH = 20
 EDGES = ((0, 1), (2, 3), (0, 2), (1, 3))
-PILOT = Path("data/lard-pilot/manifest.json")
-PILOT_LABELS = Path("runs/aerovit-geometry/annotations.json")
+
+
+def conv(in_channels, out_channels, kernel=3, stride=1, dilation=1):
+    return nn.Sequential(nn.Conv2d(in_channels, out_channels, kernel, stride,
+                                   padding=dilation * (kernel // 2), dilation=dilation),
+                         nn.GroupNorm(4, out_channels), nn.GELU())
 
 
 class RunwayKeypointViT(nn.Module):
@@ -77,7 +81,7 @@ def keypoint_loss(logits, points, visible):
 
 
 def transform(images, points, visible, flip, shift):
-    # Coordinates use x divided by width and y divided by height, as in the legacy trainer
+    # Coordinates use x divided by width and y divided by height
     permutation = torch.tensor([1, 0, 3, 2], device=points.device)
     reflected = points[:, permutation].clone()
     reflected[..., 0] = 1 - reflected[..., 0]
@@ -168,7 +172,7 @@ def training_subset(rows, limit, seed):
     return selected
 
 
-class RunwayDataset(CornerDataset):
+class RunwayDataset(Dataset):
     def __init__(self, root, rows, size, cache=False):
         self.root, self.rows, self.size = root, rows, size
         self.visible = torch.tensor([r["visible"] for r in rows], dtype=torch.bool)
@@ -177,6 +181,16 @@ class RunwayDataset(CornerDataset):
         dimensions = torch.tensor([[r["width"], r["height"]] for r in rows], dtype=torch.float32)
         self.normalized = points / dimensions[:, None]
         self.images = torch.stack([self.read(i) for i in range(len(rows))]) if cache else None
+
+    def __len__(self):
+        return len(self.rows)
+
+    def image(self, index):
+        row = self.rows[index]
+        with Image.open(self.root / row["image"]) as image:
+            if image.size != (row["width"], row["height"]):
+                raise ValueError(f"Image dimensions changed: {row['image']}")
+            return image.convert("RGB")
 
     def read(self, i):
         return pil_to_tensor(self.image(i).resize((self.size, self.size), Image.Resampling.BILINEAR))
@@ -316,16 +330,10 @@ def run(args):
     device = torch.device(args.device)
     if device.type == "cuda" and not torch.cuda.is_available():
         raise ValueError("CUDA was requested but is unavailable")
-    manifest = args.manifest or PILOT
-    annotations = args.annotations or (PILOT_LABELS if args.manifest is None else None)
+    manifest = args.manifest
     root = args.image_root or manifest.parent
-    if annotations:
-        if root.resolve() != manifest.parent.resolve():
-            raise ValueError("The legacy pilot image root must be the manifest directory")
-        splits, _ = load_annotations(manifest, annotations)
-    else:
-        splits = expanded_splits(manifest, root)
-    provenance = {"manifest_sha256": sha256(manifest), "annotation_sha256": sha256(annotations) if annotations else None}
+    splits = expanded_splits(manifest, root)
+    provenance = {"manifest_sha256": sha256(manifest)}
     results = {}
     if args.checkpoint:
         model, saved = load_model(args.checkpoint, device)
@@ -360,8 +368,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description="Train or score a full-frame runway keypoint ViT")
-    parser.add_argument("--manifest", type=Path, help="Inline cohort manifest; omit to use the frozen pilot")
-    parser.add_argument("--annotations", type=Path, help="Separate annotation cache for a legacy pilot manifest")
+    parser.add_argument("--manifest", type=Path, required=True, help="Inline cohort manifest")
     parser.add_argument("--image-root", type=Path, help="Defaults to the manifest directory")
     parser.add_argument("--output", type=Path, required=True, help="New run directory")
     parser.add_argument("--checkpoint", "--eval-only", type=Path, help="Score saved weights without fitting")
