@@ -1,22 +1,22 @@
 <!-- Shows what I built, how I checked it, and what I found -->
 
-# Vision Transformer Application · AeroViT
+# Vision Transformer Application
 
-An applied computer-vision project by Evan Monaghan. I implemented the core of a Vision Transformer (ViT) in PyTorch, checked the attention against PyTorch's reference, and adapted the backbone to predict four runway corners. The project was developed with AI assistance.
+I started this project to understand how a Vision Transformer works by implementing its core in PyTorch, later adapting it to locate a runway in simulated approach images from the LARD V2 ArcGIS dataset. I also ran a separate experiment on obstacle detection(vehicles, aircraft, persons) in real airport footage. Some AI assistance was used to develop parts of the project and putting together this repo.
 
 ![Runway corner error on the same 192 simulated test images](saved%20results/runway-comparison.png)
 
-## 1. Implement and verify the transformer
+## 1. vit.py
 
-A 320×320 RGB runway image becomes 256 nonoverlapping 20×20 patches. A shared linear layer maps each patch to a 64-dimensional token. The model adds a learned class token and position embeddings, then processes all 257 tokens through three encoder blocks. The runway head uses the 256 spatial tokens, not the class token. The model computes Q, K and V, scaled dot-product attention, and head recombination directly rather than calling PyTorch's `MultiheadAttention` in its forward pass.
+I wanted to see what happens between the image going in and the tokens coming out. This backbone script cuts an image into patches, turns each patch into a vector, and adds position information so the model knows where each patch came from, following the classic design of a visual transformer. The attention code computes the queries, keys and values directly rather than calling PyTorch’s layer. The end goal of this script was to have a working ViT that I could then use to apply to real-world scenarios, like runway safety. 
 
 - [`vit.py`](vit.py) contains patch extraction, embeddings, attention, and the encoder in input-to-output order.
 - [`tests/test_vit.py`](tests/test_vit.py#L10-L25) copies the same attention weights into PyTorch's reference and checks agreement for one and four heads.
 
-## 2. Adapt it to runway corners
+## 2. Adapting the backbone to runway - runway_vit.py
 
-A simulator view contains one labeled runway. The hybrid model in [`runway_vit.py`](runway_vit.py#L34-L50) combines spatial tokens from the handwritten ViT with a shallow convolution branch for local detail. A decoder produces an 80×80 heatmap for each of four ordered corners.
-
+Defining a runway as the rectangle strip of land targeted for aviation landings, the goal is for the model to learn where the runway is geographically given a simulated approach image, an output of 4 points on the input image, one for each corner of the runway rectangle. I used the ViT’s patch tokens for a coarse view of the scene with a small convolution branch to keep detail. The model combines the two and predicts four heatmaps, one for each runway corner. 
+4
 Both runway ViTs trained from scratch on LARD. The frozen split comprises 1,024 training images, 160 validation images, and 192 test images from 32, 10, and 12 distinct airports, respectively. The 256-image control uses eight images per training airport. The ViT checkpoints were selected on validation before test evaluation. Lower is better; errors average airports equally in native 1024×1024 pixels.
 
 | Method | Corner error on all 192 | Valid geometry out of 192 |
