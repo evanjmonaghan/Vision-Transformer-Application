@@ -2,14 +2,14 @@
 
 An applied computer-vision project by Evan Monaghan. I implemented the core of a Vision Transformer (ViT) in PyTorch, checked the attention against PyTorch's reference, and adapted the backbone to predict four runway corners. The project was developed with AI assistance.
 
-![Runway corner error on the same 192 simulated test images](results/runway-comparison.png)
+![Runway corner error on the same 192 simulated test images](saved%20results/runway-comparison.png)
 
 ## 1. Implement and verify the transformer
 
 A 320×320 RGB runway image becomes 256 nonoverlapping 20×20 patches. A shared linear layer maps each patch to a 64-dimensional token. The model adds a learned class token and position embeddings, then processes all 257 tokens through three encoder blocks. The runway head uses the 256 spatial tokens, not the class token. The model computes Q, K and V, scaled dot-product attention, and head recombination directly rather than calling PyTorch's `MultiheadAttention` in its forward pass.
 
 - [`vit.py`](vit.py) contains patch extraction, embeddings, attention, and the encoder in input-to-output order.
-- [`test_vit.py`](test_vit.py#L8-L23) copies the same attention weights into PyTorch's reference and checks agreement for one and four heads.
+- [`tests/test_vit.py`](tests/test_vit.py#L8-L23) copies the same attention weights into PyTorch's reference and checks agreement for one and four heads.
 
 ## 2. Adapt it to runway corners
 
@@ -23,16 +23,18 @@ Both runway ViTs trained from scratch on LARD. The frozen split comprises 1,024 
 | Custom hybrid ViT, 256 train | 29.90 px | 184 |
 | **Custom hybrid ViT, 1,024 train** | **12.17 px** | **190** |
 
-The larger ViT run improved at all 12 test airports, but it also had more optimizer updates, so this comparison does not isolate the effect of more data. The training-mean baseline always predicts the same four corners; its valid geometry does not imply accurate localization. This experiment tests 2D corners in synthetic images, not aircraft pose or landing safety. See [per-airport scores](results/runway-all-frames.json).
+The larger ViT run improved at all 12 test airports, but it also had more optimizer updates, so this comparison does not isolate the effect of more data. The training-mean baseline always predicts the same four corners; its valid geometry does not imply accurate localization. This experiment tests 2D corners in synthetic images, not aircraft pose or landing safety. See [per-airport scores](saved%20results/runway-all-frames.json).
 
 ## Run it
 
-For Linux/WSL x86-64 with Python 3.11 and `uv`:
+For Linux/WSL x86-64 with Python 3.11 and `uv`, run from the repository root:
 
 ```bash
-uv sync --locked
-OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 uv run --locked python -m pytest -q
-uv run --locked python demo.py
+uv venv --python 3.11 .venv
+source .venv/bin/activate
+uv pip sync --python .venv/bin/python --require-hashes setup/requirements.txt
+uv pip install --python .venv/bin/python --no-deps --require-hashes -r setup/torch-cpu.txt
+OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 python -m pytest -q tests
 ```
 
-The tests and synthetic demo require no datasets or model weights. The demo prints patch and token shapes, attention parity, and the runway heatmap shape; it is a smoke test, not a trained prediction. Follow [`REPRODUCE.md`](REPRODUCE.md) for data-backed training, artifacts, and source credits. Datasets, checkpoints, and raw footage are not included.
+The tests require no datasets or model weights. Follow [`REPRODUCE.md`](REPRODUCE.md) for data-backed training and evaluation, or browse the [saved results](saved%20results/README.md) without installing anything. Datasets and checkpoints are not included.

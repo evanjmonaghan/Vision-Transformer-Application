@@ -1,0 +1,7 @@
+# CPU wheels for Python 3.11 on Linux/WSL x86-64. Install after requirements.txt.
+--index-url https://download.pytorch.org/whl/cpu
+
+torch==2.15.0+cpu ; platform_machine == 'x86_64' and sys_platform == 'linux' \
+    --hash=sha256:cee15855a32ad89a9bb27b8a9d6e07a859dcd2e11ed1b5561f3d6206e31a103b
+torchvision==0.29.2+cpu ; platform_machine == 'x86_64' and sys_platform == 'linux' \
+    --hash=sha256:87631236a47be98ab21301e8cb4fc1cbb9325fe0aa7a022e18d2f894087b68c3

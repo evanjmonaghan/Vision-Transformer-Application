@@ -17,7 +17,7 @@ LABELS = {
 
 def main():
     parser = argparse.ArgumentParser(description='Plot the ViT runway benchmark')
-    parser.add_argument('--input', type=Path, default=Path('results/runway-all-frames.json'))
+    parser.add_argument('--input', type=Path, default=Path(__file__).resolve().parent / 'saved results' / 'runway-all-frames.json')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
