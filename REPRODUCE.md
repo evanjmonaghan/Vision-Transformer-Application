@@ -47,6 +47,17 @@ python -m scripts.plot_runway_comparison --input runs/paired-runway.json --outpu
 
 The metric averages corner distances in native pixels, giving each test airport equal weight. Each test output directory contains `test-overview.png` with ground-truth and predicted corners, including best and worst examples.
 
+## Obstacle experiment
+
+`obstacle_detection.py` contains a single-frame Faster R-CNN reference and the AP50 scorer for saved detections:
+
+```bash
+python obstacle_detection.py --image /path/to/nasa-frame.jpg
+python obstacle_detection.py --predictions /path/to/frames.jsonl
+```
+
+The first command uses the torchvision COCO weights (downloaded if not cached). The second expects one record per frame with `frame_id`, `ground_truth`, and `predictions`; boxes are native-pixel `[x1, y1, x2, y2]`, labels are `aircraft`, `person`, or `ground_vehicle`, and predictions include `score`. The adapted SSDLite checkpoint, its training pipeline, and the full per-frame exports are not part of this checkout. The README reports results from the original saved runs, not from the single-frame command.
+
 ## Sources and reuse
 
 - [Vision Transformer paper (Dosovitskiy et al.)](https://arxiv.org/abs/2010.11929).

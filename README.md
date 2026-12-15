@@ -15,13 +15,19 @@ I wanted to see what happens between the image going in and the tokens coming ou
 
 Defining a runway as the rectangle strip of land targeted for aviation landings, the goal is for the model to learn where the runway is geographically given a simulated approach image, an output of 4 points on the input image, one for each corner of the runway rectangle. I used the ViT’s patch tokens for a coarse view of the scene with a small convolution branch to keep detail. The model combines the two and predicts four heatmaps, one for each runway corner. 
 
-![Labeled and predicted corners for two test frames: a close fit at LTBJ and a large localization miss at LFRS](saved%20results/runway-corner-examples.png)
+![Two simulator frames side by side, with cyan labeled corners and dashed orange predictions](saved%20results/runway-frame-comparison.jpg)
 
-These are two test predictions from the same model. At LTBJ, the predicted corners are almost on top of the labels. At LFRS, the model predicts a four-corner shape, but its center is about 287 px to the right and 80 px above the labeled runway. The figure plots the original corner coordinates without the background imagery. See the source frames for [LTBJ][ltbj] and [LFRS][lfrs].
+Left ([LTBJ][ltbj]): the prediction nearly overlaps the labeled runway, with **1.66 px** mean corner error. Right ([LFRS][lfrs]): the predicted center is about **287 px right and 80 px above** the labeled runway, for **297.84 px** mean corner error. Cyan is the label; dashed orange is the prediction. Both are test frames from the larger run. The frames are cropped at different zoom levels; errors use the original image pixels. Source: DEEL-AI LARD V2, Esri ArcGIS imagery. The crops and overlays were added for this comparison.
 
 ## 3. A separate obstacle experiment
 
-The runway model predicts four corners for one runway. Obstacles are a different problem: there can be zero, one, or several objects, and a detector has to find and classify each one. I tested pretrained detectors on real airport footage for this part. I didn’t use the ViT backbone for it, and the detector code isn’t included in this checkout.
+The runway model predicts four corners for one runway. In the obstacle experiment, there can be zero, one, or several objects. I tested pretrained Faster R-CNN and an adapted SSDLite on NASA forward-camera frames labeled for aircraft, people, and ground vehicles. Neither detector uses the ViT. [`obstacle_detection.py`](obstacle_detection.py) shows how I mapped the pretrained detector’s classes and scored boxes: a match needs the right class and at least 50% overlap by intersection over union. The script can run Faster R-CNN on one frame or score saved predictions from either model.
+
+![The same NASA camera frame shown twice: Faster R-CNN marks the labeled aircraft on the left; SSDLite has no detection on the right](saved%20results/obstacle-frame-comparison.jpg)
+
+Left: Faster R-CNN detected the aircraft and its box had **0.87 IoU** with the label. Right: adapted SSDLite did not return a detection at the same **0.25 confidence cutoff**. Cyan is the human label; dashed orange is the model’s box. This is one selected example, not a summary of the test set.
+
+Image: [NASA Airborne Science Program footage][nasa-frame]. Labels: Luca D’Addazio, Lorenzo Ursi, José Joaquín Mendoza Lopetegui, Andrea Pretti, Lorenzo Desiderato, and Mara Tanelli (Politecnico di Milano), [Aero-MOVE NASA_Labeled_AEROCONF][aeromove], [CC BY-NC 4.0][cc-by-nc]. Frame `889_0_s0_00001`; cropped, resized, and overlaid for this noncommercial comparison.
 
 ## Results
 
@@ -37,7 +43,7 @@ The larger run improved at all 12 test airports, but it also got more optimizer 
 
 I also compared the larger run with DEEL’s published YOLO11 pose model. On the same 186 frames where both models returned predictions, the ViT averaged **11.97 px** and YOLO11 averaged **1.91 px**. YOLO11 didn’t return a prediction on the other six frames. The training setups were different, and I haven’t established whether the published checkpoint had previously seen any of those frames. I use it as a reference for how much room my model had to improve, not as a controlled architecture comparison. See the [matched comparison][matched].
 
-On 254 hand-labeled frames in the separate obstacle experiment, pretrained Faster R-CNN reached **51.82% AP50** and the adapted SSDLite reached **4.94% AP50**. Those scores are from the detectors, not the ViT. See the [earlier obstacle results][obstacles].
+On 254 hand-labeled frames in the obstacle experiment, pretrained Faster R-CNN reached **51.82% AP50** and adapted SSDLite reached **4.94% AP50**. At the 0.25 cutoff, Faster R-CNN matched **168 of 263** labeled objects versus **22 of 263** for SSDLite. It also flagged more frames with empty labels: **73 of 181** versus **6 of 181**. Empty labels do not prove a scene was obstacle-free. See the [saved obstacle results][obstacles].
 
 The runway results measure 2D corner localization in simulated images, not aircraft pose or landing safety. See the [per-airport scores](saved%20results/runway-all-frames.json) and [reproduction instructions](REPRODUCE.md).
 
@@ -45,3 +51,6 @@ The runway results measure 2D corner localization in simulated images, not aircr
 [lfrs]: https://huggingface.co/datasets/DEEL-AI/LARD_V2/blob/6c5a3818f491395f2b055d6d491d264574a280a1/images/arcgis/LFRS/LFRS-21-03__10-smpl__10h40_39_ArcGIS.jpg
 [matched]: https://github.com/evanjmonaghan/Vision-Transformer-Application/blob/2564b4cdaf18d9a391a0e38710c5892e52198a81/results/runway-matched.json
 [obstacles]: https://github.com/evanjmonaghan/Vision-Transformer-Application/blob/2564b4cdaf18d9a391a0e38710c5892e52198a81/results/obstacles.json
+[aeromove]: https://huggingface.co/datasets/Aero-MOVE/NASA_Labeled_AEROCONF/tree/e849b31c15bc5fb86ef1500a1a4abf6ce9c05dba
+[nasa-frame]: https://asp-archive.arc.nasa.gov/CAMP2EX/N426NA/video/forward/2019-10-03/N426NA-Forward-20191003T225047.mp4
+[cc-by-nc]: https://creativecommons.org/licenses/by-nc/4.0/
