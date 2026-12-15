@@ -5,8 +5,8 @@ Run from the repository root on Linux/WSL x86-64. Install and activate the pinne
 ## Runway corners
 
 ```bash
-python lard_scale_data.py build
-python lard_scale_data.py verify
+python -m scripts.lard_scale_data build
+python -m scripts.lard_scale_data verify
 manifest=data/lard-geometry-scale/manifest.json
 for n in 256 1024; do
   python runway_vit.py --manifest "$manifest" --train-limit "$n" \
@@ -23,12 +23,12 @@ The pinned ArcGIS build retrieves 1,376 original JPEGs (roughly 400 MB). It sele
 Both models train for 24 epochs, so the larger run sees more optimizer updates. To recompute the comparison using all 192 test frames, score the two fitted models and compare them to the fixed average corners from the full training split:
 
 ```bash
-python runway_scale_paired.py --manifest "$manifest" --split test \
+python -m scripts.runway_scale_paired --manifest "$manifest" --split test \
   --model ViT-1024 runs/vit-1024-test/test_predictions.json \
   --model ViT-256 runs/vit-256-test/test_predictions.json \
   --model training-mean runs/vit-1024-test/test_train_mean.json \
   --output runs/paired-runway.json
-python plot_results.py --input runs/paired-runway.json --output runs/paired-runway.png
+python -m scripts.plot_runway_comparison --input runs/paired-runway.json --output runs/paired-runway.png
 ```
 
 The metric averages corner distances in native pixels, giving each test airport equal weight. Each test output directory contains `test-overview.png` with ground-truth and predicted corners, including best and worst examples.

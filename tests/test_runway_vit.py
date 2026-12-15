@@ -6,9 +6,9 @@ import pytest
 import torch
 from PIL import Image
 
-from lard_scale_data import CORNERS, sha256
 from runway_geometry import alignment, frame_result
 from runway_vit import RunwayKeypointViT, decode, expanded_splits, keypoint_loss, run, training_subset, transform
+from scripts.lard_scale_data import CORNERS, sha256
 
 
 def test_independent_corner_heatmaps_and_masked_loss():

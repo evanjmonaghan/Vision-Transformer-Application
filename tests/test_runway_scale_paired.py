@@ -2,7 +2,7 @@ from copy import deepcopy
 
 import pytest
 
-from runway_scale_paired import index, paired_summary
+from scripts.runway_scale_paired import index, paired_summary
 
 
 def row(number, airport):

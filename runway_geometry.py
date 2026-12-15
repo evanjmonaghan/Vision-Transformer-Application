@@ -3,7 +3,7 @@ import math
 import torch
 from PIL import Image, ImageDraw
 
-from lard_scale_data import CORNERS
+from scripts.lard_scale_data import CORNERS
 
 
 POLYGON = (0, 1, 3, 2, 0)

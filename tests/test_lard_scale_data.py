@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-import lard_scale_data as data
+from scripts import lard_scale_data as data
 
 
 class LardScaleTests(unittest.TestCase):

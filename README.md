@@ -37,4 +37,4 @@ uv pip install --python .venv/bin/python --no-deps --require-hashes -r setup/tor
 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 python -m pytest -q tests
 ```
 
-The tests require no datasets or model weights. Follow [`REPRODUCE.md`](REPRODUCE.md) for data-backed training and evaluation, or browse the [saved results](saved%20results/README.md) without installing anything. Datasets and checkpoints are not included.
+The tests require no datasets or model weights. The [scripts](scripts/) rebuild the dataset, compare the predictions, and generate the chart. Follow [`REPRODUCE.md`](REPRODUCE.md) to rerun the experiment, or browse the [saved results](saved%20results/README.md) without installing anything. Datasets and checkpoints are not included.

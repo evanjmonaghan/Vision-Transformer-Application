@@ -14,8 +14,8 @@ from torch.nn import functional as F
 from torch.utils.data import DataLoader, Dataset
 from torchvision.transforms.functional import pil_to_tensor
 
-from lard_scale_data import CORNERS, SPLITS, sha256
 from runway_geometry import describe, draw_examples, evaluate, summarize
+from scripts.lard_scale_data import CORNERS, SPLITS, sha256
 from vit import ViTBackbone
 
 FORMAT = "runway-vit-keypoints-v2"
